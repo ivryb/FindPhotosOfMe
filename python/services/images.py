@@ -8,7 +8,7 @@ import io
 
 import cv2
 import numpy as np
-from PIL import Image, ImageOps
+from PIL import Image
 from pillow_heif import register_heif_opener
 
 register_heif_opener()
@@ -24,10 +24,11 @@ def decode(data: bytes) -> np.ndarray | None:
     if pixels is not None:
         return pixels
     try:
-        with Image.open(io.BytesIO(data)) as image:
-            # libheif already turns HEIC upright from its rotation box and pillow-heif then clears the EXIF
-            # orientation, so this turns only other Pillow formats and can't rotate a HEIC twice.
-            upright = ImageOps.exif_transpose(image).convert("RGB")
+        # Only HEIF: other formats Pillow reads, such as GIF, were refused as unreadable before and must stay so.
+        # libheif turns the photo upright from its rotation box and pillow-heif clears the EXIF orientation, so
+        # there is nothing left to turn here.
+        with Image.open(io.BytesIO(data), formats=["HEIF"]) as image:
+            pixels = np.asarray(image.convert("RGB"))
     except Exception:
         return None
-    return cv2.cvtColor(np.asarray(upright), cv2.COLOR_RGB2BGR)
+    return cv2.cvtColor(pixels, cv2.COLOR_RGB2BGR)

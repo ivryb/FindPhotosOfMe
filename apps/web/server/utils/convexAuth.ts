@@ -1,11 +1,30 @@
 import type { H3Event } from "h3";
 import { ConvexHttpClient } from "convex/browser";
 
-// Anything not shaped like a JWT is ignored. Older tabs sent "Bearer null" when their token request failed,
-// which Convex rejected and these routes answered with a bare 500.
-const bearerToken = (event: H3Event) => getHeader(event, "authorization")?.match(/^Bearer ([^.\s]+\.[^.\s]+\.[^.\s]+)$/)?.[1];
+function bearerToken(event: H3Event) {
+  // Anything not shaped like a JWT is ignored. Older tabs sent "Bearer null" when their token request failed,
+  // which Convex rejected and these routes answered with a bare 500.
+  const token = getHeader(event, "authorization")?.match(/^Bearer ([^.\s]+\.([^.\s]+)\.[^.\s]+)$/);
+  if (!token) return undefined;
+  // Convex refuses the whole request over an expired token, even for functions anyone may call, which also came
+  // back as a bare 500. Apps resumed from the background send one often; a 401 tells them to get a new one.
+  if (expiry(token[2]!) <= Date.now()) throw createError({ statusCode: 401, statusMessage: "Sign-in expired" });
+  return token[1]!;
+}
 
-function convexClient(event: H3Event, token?: string) {
+function expiry(payload: string) {
+  try {
+    const claims: unknown = JSON.parse(atob(payload.replaceAll("-", "+").replaceAll("_", "/")));
+    const exp = claims && typeof claims === "object" && "exp" in claims ? claims.exp : undefined;
+    return typeof exp === "number" ? exp * 1000 : Infinity;
+  } catch {
+    // Convex judges tokens it can't read here.
+    return Infinity;
+  }
+}
+
+/** A Convex client, signed in only when given a token. */
+export function convexClient(event: H3Event, token?: string) {
   const url = useRuntimeConfig(event).public.convexUrl;
   if (!url) throw createError({ statusCode: 500, statusMessage: "Convex is not configured" });
   const client = new ConvexHttpClient(url);

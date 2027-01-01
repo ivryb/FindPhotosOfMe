@@ -122,7 +122,7 @@ Every processing request requires `Authorization: Bearer <SERVICE_TOKEN>`.
   batch of one video.
 - `POST /api/merge-faces` takes `{"collection_id": "<gallery ID>", "batch_ids": ["<batch ID>", ...]}`.
 - `POST /api/search-photos` takes multipart fields `search_request_id` (an
-  existing Convex search record) and `reference_photo` (JPEG/PNG/WebP, up to 10 MiB).
+  existing Convex search record) and `reference_photo` (JPEG/PNG/WebP/HEIC, up to 10 MiB).
 
 Telegram result delivery is owned by the Convex/frontend integration, not Python.
 
