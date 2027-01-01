@@ -1,4 +1,3 @@
-import { ConvexHttpClient } from "convex/browser";
 import { ConvexError } from "convex/values";
 import { api } from "@FindPhotosOfMe/backend/convex/_generated/api";
 import type { Id } from "@FindPhotosOfMe/backend/convex/_generated/dataModel";
@@ -8,9 +7,7 @@ const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
 const PHOTO_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"]);
 
 export default defineEventHandler(async (event) => {
-  const convex = new ConvexHttpClient(useRuntimeConfig(event).public.convexUrl);
-  const authorization = getHeader(event, "authorization");
-  if (authorization?.startsWith("Bearer ")) convex.setAuth(authorization.slice(7));
+  const convex = getCallerConvex(event);
   const config = useRuntimeConfig(event);
   if (!config.pythonApiUrl || !config.serviceToken) {
     throw createError({ statusCode: 500, statusMessage: "Face search is not configured" });

@@ -245,6 +245,15 @@ test("the app's JSON API opens gallery links, starts and lists uploads, and read
   expect((await get("search/private-search", { authorization: "Bearer null" })).status).toBe(404);
   expect((await get("search/private-search", owner)).status).toBe(200);
   expect((await get("search/fixture-search", expired)).status).toBe(401);
+  // Older routes the app also calls answer an expired sign-in the same way.
+  expect((await get("galleries/test-collection/photos", expired)).status).toBe(401);
+  const selfie = new FormData();
+  selfie.append("collection_id", "test-collection");
+  selfie.append("reference_photo", new Blob(["fixture-image"], { type: "image/heic" }), "selfie.heic");
+  expect((await fetch(`${app.origin}/api/search`, { method: "POST", body: selfie, headers: expired })).status).toBe(401);
+  expect((await fetch(`${app.origin}/api/r2/authorize`, {
+    method: "POST", headers: { "content-type": "application/json", ...expired }, body: JSON.stringify({ requestId: "fixture-search", keys: [] }),
+  })).status).toBe(401);
 });
 
 test("HEIC photos fall back to their screen copy, never the original browsers can't show, and download as they are", () => {
