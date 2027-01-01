@@ -3,12 +3,13 @@
 import os
 from functools import lru_cache
 
-import numpy as np
 import cv2
 from insightface.app import FaceAnalysis
 from datetime import datetime
 from typing import List
 import warnings
+
+from services.images import decode
 
 # Suppress numpy warnings
 warnings.filterwarnings("ignore", category=FutureWarning, module="numpy.linalg")
@@ -43,9 +44,7 @@ class FaceRecognitionService:
             List of dictionaries containing embedding and gender for each face
         """
         try:
-            # Decode image from bytes
-            nparr = np.frombuffer(image_data, np.uint8)
-            img = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
+            img = decode(image_data)
             
             if img is None:
                 print(f"[{self._get_time()}] Failed to decode image")

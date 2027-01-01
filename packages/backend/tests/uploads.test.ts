@@ -91,7 +91,7 @@ describe("sending photos", () => {
     expect(await credit()).toBe(1_000 - 50 * PRICES.photo);
   });
 
-  test("refuses photo names that aren't plain JPEG or PNG file names", async () => {
+  test("refuses photo names that aren't plain photo file names", async () => {
     const { t, gallery, setCredit } = setup();
     const collectionId = await gallery();
     await setCredit(1_000);

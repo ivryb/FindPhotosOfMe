@@ -22,6 +22,20 @@ def jpeg(width, height, orientation=None):
     return data.getvalue()
 
 
+def heic(width, height, orientation=None):
+    """A photo as an iPhone saves it: HEIC, turned by a rotation box that pillow-heif writes from the EXIF orientation.
+    A blue corner marks the stored top left."""
+    pytest.importorskip("pillow_heif")
+    image = Image.new("RGB", (width, height), "red")
+    image.paste((0, 0, 255), (0, 0, width // 8, height // 8))
+    exif = Image.Exif()
+    if orientation:
+        exif[0x0112] = orientation
+    data = io.BytesIO()
+    image.save(data, "HEIF", exif=exif.tobytes(), quality=90)
+    return data.getvalue()
+
+
 def sizes(photo):
     """The (width, height) of the screen version and the thumbnail."""
     def size(data):
@@ -53,3 +67,31 @@ def test_photos_are_never_enlarged():
 def test_renditions_live_beside_the_photo_under_its_own_name():
     assert thumbnail_key("event", "job-photo.jpg") == "event/thumbs/job-photo.jpg"
     assert screen_key("event", "job-photo.jpg") == "event/screen/job-photo.jpg"
+
+
+def test_iphone_heic_photos_decode_upright():
+    from services.images import decode
+
+    photo = heic(400, 300, orientation=6)
+    assert b"irot" in photo
+    pixels = decode(photo)
+    assert pixels.shape[:2] == (400, 300)
+    # Turned 90° clockwise, the stored top left is now the top right; BGR, so blue comes first.
+    blue, green, red = pixels[5, 295]
+    assert blue > 200 and red < 50
+    assert pixels[5, 5][2] > 200
+
+
+def test_heic_photos_get_upright_webp_renditions():
+    assert sizes(heic(4000, 3000, orientation=6)) == ((1536, SCREEN_EDGE), (480, THUMBNAIL_EDGE))
+    renditions = make_renditions(heic(800, 600))
+    assert renditions.screen[8:12] == renditions.thumbnail[8:12] == b"WEBP"
+
+
+def test_unreadable_photos_decode_to_nothing():
+    from services.images import decode
+
+    assert decode(b"") is None
+    assert decode(b"not an image") is None
+    with pytest.raises(ValueError):
+        make_renditions(b"ftypheic but not really")

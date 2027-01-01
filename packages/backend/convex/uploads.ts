@@ -61,7 +61,7 @@ export const start = mutation({
   returns: v.object({ uploadId: v.id("uploads"), sent: v.number() }),
   handler: async (ctx, { collectionId, name, size, photos, access }) => {
     const collection = await requireUploadCollection(ctx, collectionId, access);
-    if (!Number.isInteger(photos) || photos < 1) throw new ConvexError(`${name} has no JPEG or PNG photos.`);
+    if (!Number.isInteger(photos) || photos < 1) throw new ConvexError(`${name} has no JPEG, PNG or HEIC photos.`);
     const uploads = await ctx.db.query("uploads").withIndex("by_contributor", (q) => q.eq("collectionId", collectionId).eq("contributorKey", access?.contributorKey)).collect();
     const same = uploads.filter((upload) => upload.name === name && upload.size === size && upload.photos === photos);
     // Adding a ZIP again continues it, and a finished one has nothing left to send. A tab could still show a

@@ -11,9 +11,9 @@ export type Photo = { name: string; size: number; read: () => Promise<Blob> };
 export type Source = { name: string; size: number; photos: Photo[]; tooLarge: number; close: () => Promise<void> };
 
 /** What file pickers offer: ZIPs, and the photos and videos uploads take. */
-export const UPLOAD_TYPES = ".zip,application/zip,image/jpeg,image/png,video/mp4,video/quicktime,video/webm,.m4v";
+export const UPLOAD_TYPES = ".zip,application/zip,image/jpeg,image/png,.heic,.heif,image/heic,image/heif,video/mp4,video/quicktime,video/webm,.m4v";
 
-const IMAGE = /\.(jpe?g|png)$/i;
+const IMAGE = /\.(jpe?g|png|heic|heif)$/i;
 const isZip = (file: File) => /\.zip$/i.test(file.name);
 
 /** Each ZIP is one upload, and photos and videos chosen alongside them are one more. Other files are left out. */

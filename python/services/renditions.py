@@ -27,16 +27,12 @@ def screen_key(collection_id: str, name: str) -> str:
 
 
 def make_renditions(image: bytes) -> Renditions:
-    """Decodes the photo once and shrinks its long edge to each size; smaller photos keep theirs. OpenCV applies EXIF
-    orientation, so phone photos come out upright."""
+    """Decodes the photo once, upright, and shrinks its long edge to each size; smaller photos keep theirs."""
     import cv2
-    import numpy as np
 
-    try:
-        pixels = cv2.imdecode(np.frombuffer(image, np.uint8), cv2.IMREAD_COLOR)
-    except cv2.error as error:
-        # Empty and malformed uploads may raise instead of returning None; both are unreadable photos.
-        raise ValueError("A photo could not be read") from error
+    from services.images import decode
+
+    pixels = decode(image)
     if pixels is None:
         raise ValueError("A photo could not be read")
     encoded = []

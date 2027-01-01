@@ -341,6 +341,18 @@ export function startBackend(port = 0) {
         if (!batch || !canUpload(batch.uploadId, args.access, request)) return Response.json({ status: "error", errorMessage: "Uncaught ConvexError", errorData: "Not authorized", logLines: [] });
         return Response.json({ status: "success", value: batch, logLines: [] });
       }
+      if (body.path === "uploads:list" && body.args[0].access) {
+        const { collectionId, access } = body.args[0];
+        if (!publicView(collectionId, access.shareToken)?.crowdsource) return Response.json({ status: "error", errorMessage: "Uncaught ConvexError", errorData: "This gallery is private or offline.", logLines: [] });
+        return Response.json({ status: "success", value: result(body.path, body.args[0]), logLines: [] });
+      }
+      if (body.path === "searchRequests:get") {
+        // Like Convex: guest searches while their gallery is online, owner searches only for the owner.
+        const owner = request.headers.get("authorization") === `Bearer ${ownerJwt}`;
+        const value = body.args[0].id === "fixture-search" && published ? searchRequest()
+          : body.args[0].id === "private-search" && owner ? { ...searchRequest(), _id: "private-search", collectionId: "private-collection" } : null;
+        return Response.json({ status: "success", value, logLines: [] });
+      }
       if (body.path === "searchRequests:authorizeImages") {
         const allowed = body.args[0].id === "fixture-search" ? published && body.args[0].keys.every((key: string) => FOUND.includes(key))
           : body.args[0].id === "private-search" && request.headers.get("authorization") === `Bearer ${ownerJwt}` && body.args[0].keys.every((key: string) => key === "private-collection/photo-007.jpg");
