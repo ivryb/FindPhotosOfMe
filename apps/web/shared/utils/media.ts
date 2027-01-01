@@ -12,9 +12,13 @@ export function mediaLinks(key: string, { requestId, shareToken }: { requestId?:
     video: isVideo(key),
     thumb: mediaUrl(resizedKey(key, "thumbs"), view),
     screen: mediaUrl(resizedKey(key, "screen"), view),
-    full: mediaUrl(key, view),
+    full: mediaUrl(showable(key), view),
     download: mediaUrl(key, query.toString()),
   };
 }
+
+// Pages fall back to `full` when a copy fails to load, but only Safari shows HEIC. HEIC uploads came after screen
+// versions, so every one has its own, and downloads still get the original.
+const showable = (key: string) => (/\.(heic|heif)$/i.test(key) ? resizedKey(key, "screen") : key);
 
 const mediaUrl = (key: string, query: string) => `/media/${key.split("/").map(encodeURIComponent).join("/")}${query ? `?${query}` : ""}`;

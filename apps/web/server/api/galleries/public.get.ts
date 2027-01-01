@@ -7,7 +7,8 @@ type PublicGallery = NonNullable<FunctionReturnType<typeof api.collections.getPu
 export default defineEventHandler(async (event): Promise<PublicGallery> => {
   setHeader(event, "cache-control", "private, no-store");
   const { shareToken, subdomain } = getQuery(event);
-  const convex = getCallerConvex(event);
+  // No sign-in is passed on: these never read it, and an expired one would fail the request.
+  const convex = convexClient(event);
   const gallery = typeof shareToken === "string" && shareToken ? await convex.query(api.collections.getPublicByToken, { shareToken })
     : typeof subdomain === "string" && subdomain ? await convex.query(api.collections.getPublicBySubdomain, { subdomain })
     : undefined;

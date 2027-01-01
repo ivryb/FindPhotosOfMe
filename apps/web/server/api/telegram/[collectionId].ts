@@ -9,7 +9,7 @@ import { galleryUrl } from "@FindPhotosOfMe/backend/gallery";
 import { telegramWebhookSecret } from "@FindPhotosOfMe/backend/telegram";
 
 // What the bot takes in upload mode, by Telegram's content type. Photos sent as photos come as JPEG.
-const EXTENSIONS: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "video/mp4": "mp4", "video/quicktime": "mov" };
+const EXTENSIONS: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/heic": "heic", "image/heif": "heif", "video/mp4": "mp4", "video/quicktime": "mov" };
 
 export default defineEventHandler(async (event) => {
   assertMethod(event, "POST");
@@ -61,7 +61,7 @@ export default defineEventHandler(async (event) => {
   });
   bot.hears("Upload photos", async (ctx) => {
     await convex.mutation(api.telegramAccess.enter, { ...chatArgs(ctx.chat.id), mode: "upload" });
-    await ctx.reply("Send photos, videos or albums to add them to the gallery. Everyone with access will be able to see and download them. Send photos as JPEG or PNG files to preserve their original quality. Choose Find my photos when you want to search instead.", { reply_markup: keyboard });
+    await ctx.reply("Send photos, videos or albums to add them to the gallery. Everyone with access will be able to see and download them. Send photos as JPEG, PNG or HEIC files to preserve their original quality. Choose Find my photos when you want to search instead.", { reply_markup: keyboard });
   });
   bot.hears("Browse gallery", async (ctx) => {
     await convex.mutation(api.telegramAccess.enter, chatArgs(ctx.chat.id));
@@ -78,7 +78,7 @@ export default defineEventHandler(async (event) => {
     if (session.mode === "upload") {
       const extension = EXTENSIONS[sent ? sent.mime_type ?? "" : "image/jpeg"];
       if (!extension) {
-        await ctx.reply("Send JPEG or PNG photos, or MP4 or MOV videos. You can also upload photos, videos or ZIPs on the gallery page.");
+        await ctx.reply("Send JPEG, PNG or HEIC photos, or MP4 or MOV videos. You can also upload photos, videos or ZIPs on the gallery page.");
         return;
       }
       if ((file.file_size ?? 0) > 20 * 1024 * 1024) {

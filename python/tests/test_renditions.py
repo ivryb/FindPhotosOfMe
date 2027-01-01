@@ -93,5 +93,9 @@ def test_unreadable_photos_decode_to_nothing():
 
     assert decode(b"") is None
     assert decode(b"not an image") is None
+    # Formats OpenCV can't read other than HEIF stay unreadable, as they were before HEIC arrived.
+    gif = io.BytesIO()
+    Image.new("RGB", (40, 30), "red").save(gif, "GIF")
+    assert decode(gif.getvalue()) is None
     with pytest.raises(ValueError):
         make_renditions(b"ftypheic but not really")

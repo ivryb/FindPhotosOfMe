@@ -224,6 +224,11 @@ export function startBackend(port = 0) {
     }
     const url = new URL(request.url);
     const path = url.pathname;
+    // Like Convex, a token it can't verify fails the whole call, even for functions that never read it.
+    const claims = request.headers.get("authorization")?.match(/^Bearer [^.]+\.([^.]+)\./)?.[1];
+    if ((path === "/api/query" || path === "/api/mutation") && claims && JSON.parse(atob(claims)).exp * 1000 < Date.now()) {
+      return Response.json({ code: "InvalidAuthHeader", message: "Could not verify token" }, { status: 401 });
+    }
     if (path.replace(/\/$/, "") === "/r2/fixture-bucket" && url.searchParams.get("list-type") === "2") {
       return listingError ? new Response("Fixture storage unavailable", { status: 503 }) : listBucket(url);
     }

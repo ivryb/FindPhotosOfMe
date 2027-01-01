@@ -6,7 +6,7 @@ import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { internalAction, internalMutation, internalQuery, mutation, query } from "./_generated/server";
 import { canAccessGallery, requireActiveCollection, requireCollectionOwner, requireServiceToken } from "./authz";
 import { batchPhotos, charge, findEntry, releasePhotos, requireCredit, reservePhotos, returnPhotos, returnPhotosNow } from "./balances";
-import { PHOTO_NAME, STAGING_URL_LIFETIME_MS, isVideo, maxBytes, nextBatch, photoKey, stagingKey } from "./photoKeys";
+import { CONTRIBUTOR_KEY, PHOTO_NAME, STAGING_URL_LIFETIME_MS, isVideo, maxBytes, nextBatch, photoKey, stagingKey } from "./photoKeys";
 import { PRICES, billedPhotos, formatMoney } from "./pricing";
 import { batchStatus, uploadFields } from "./schema";
 
@@ -43,7 +43,7 @@ async function requireUploadCollection(ctx: QueryCtx, collectionId: Id<"collecti
   const collection = await ctx.db.get(collectionId);
   if (!collection || !canAccessGallery(collection, access.shareToken)) throw new ConvexError("This gallery is private or offline.");
   if (!collection.crowdsource) throw new ConvexError("Guest uploads are turned off.");
-  if (!/^[a-f0-9]{32}$/.test(access.contributorKey)) throw new Error("Invalid contributor key");
+  if (!CONTRIBUTOR_KEY.test(access.contributorKey)) throw new Error("Invalid contributor key");
   return collection;
 }
 

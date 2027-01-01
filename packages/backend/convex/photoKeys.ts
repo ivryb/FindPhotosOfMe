@@ -16,6 +16,9 @@ export const STAGING_URL_LIFETIME_MS = 60 * 60 * 1000;
 /** A photo's or video's name inside its upload: what the browser makes of its file name. */
 export const PHOTO_NAME = /^[A-Za-z0-9._-]{1,200}\.(jpe?g|png|heic|heif|mp4|mov|m4v|webm)$/i;
 
+/** A guest's contributor key: 32 lowercase hex characters, which each browser or app makes once and keeps. */
+export const CONTRIBUTOR_KEY = /^[a-f0-9]{32}$/;
+
 /** Whether a file is a video, by its name. Gallery keys of videos and their copies keep the video's name. */
 export const isVideo = (name: string) => /\.(mp4|mov|m4v|webm)$/i.test(name);
 

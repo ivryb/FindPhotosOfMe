@@ -205,6 +205,8 @@ test("the app's JSON API opens gallery links, starts and lists uploads, and read
   expect((await get("galleries/public?shareToken=wrong")).status).toBe(404);
   expect(await (await get("galleries/public?subdomain=itarena")).json()).toMatchObject({ _id: "test-collection" });
   expect((await get("galleries/public")).status).toBe(400);
+  const expired = { authorization: `Bearer ${btoa(JSON.stringify({ alg: "none" }))}.${btoa(JSON.stringify({ sub: "owner", exp: 1 }))}.fixture` };
+  expect((await get(`galleries/public?shareToken=${galleryToken}`, expired)).status).toBe(200);
 
   const access = { shareToken: galleryToken, contributorKey: "d".repeat(32) };
   const upload = { collectionId: "secret-collection", name: "IMG_0001.heic", size: 5, photos: 1 };
@@ -214,6 +216,9 @@ test("the app's JSON API opens gallery links, starts and lists uploads, and read
   expect((await start(upload)).status).toBe(401);
   expect((await start({ ...upload, access: { ...access, shareToken: "wrong" } })).status).toBe(409);
   expect((await start({ ...upload, size: "5", access })).status).toBe(400);
+  // What Swift's UUID().uuidString gives, rather than the 32 lowercase hex characters keys are
+  expect((await start({ ...upload, access: { ...access, contributorKey: "E621E1F8-C36C-495A-93FC-0C247A3E6E5F" } })).status).toBe(400);
+  expect((await start({ ...upload, collectionId: "test-collection" }, expired)).status).toBe(401);
   const started = await start({ ...upload, access });
   expect(started.status).toBe(200);
   expect(started.headers.get("cache-control")).toContain("no-store");
@@ -227,7 +232,8 @@ test("the app's JSON API opens gallery links, starts and lists uploads, and read
   };
   expect(await uploads(`shareToken=${galleryToken}&contributorKey=${access.contributorKey}`)).toEqual({ status: 200, ids: [uploadId] });
   expect((await uploads(`shareToken=${galleryToken}&contributorKey=${"e".repeat(32)}`)).ids).toEqual([]);
-  expect((await uploads(`shareToken=wrong&contributorKey=${access.contributorKey}`)).status).toBe(403);
+  expect((await uploads(`shareToken=wrong&contributorKey=${access.contributorKey}`)).status).toBe(409);
+  expect((await uploads("contributorKey=E621E1F8")).status).toBe(400);
   expect((await uploads("")).status).toBe(401);
   expect((await uploads("", owner)).ids).toContain(uploadId);
 
@@ -238,6 +244,14 @@ test("the app's JSON API opens gallery links, starts and lists uploads, and read
   expect((await get("search/private-search")).status).toBe(404);
   expect((await get("search/private-search", { authorization: "Bearer null" })).status).toBe(404);
   expect((await get("search/private-search", owner)).status).toBe(200);
+  expect((await get("search/fixture-search", expired)).status).toBe(401);
+});
+
+test("HEIC photos fall back to their screen copy, never the original browsers can't show, and download as they are", () => {
+  const photo = mediaLinks("test-collection/tag-IMG_0001.heic");
+  expect(photo.full).toBe("/media/test-collection/screen/tag-IMG_0001.heic");
+  expect(photo.download).toBe("/media/test-collection/tag-IMG_0001.heic?download=1");
+  expect(mediaLinks("test-collection/photo-001.jpg").full).toBe("/media/test-collection/photo-001.jpg");
 });
 
 test("anonymous upload completion checks the contributor and exact stored sizes before charging", async () => {
