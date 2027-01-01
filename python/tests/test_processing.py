@@ -255,12 +255,14 @@ def test_corrupt_guest_photo_does_not_drop_the_valid_photos_in_its_batch(backend
     assert backend['failed'] == []
 
 
-def clip(*options):
-    """A second of test pattern with a tone, as a phone might upload it; `options` tag its colors."""
+def clip(colors=None):
+    """A second of test pattern with a tone, as a phone might upload it; `colors` are setparams options that tag it."""
+    # The tags go on the frames: ffmpeg 8 stopped writing encoder color options for frames that carry none.
+    tag = ['-vf', f'setparams={colors}'] if colors else []
     with tempfile.TemporaryDirectory() as folder:
         path = Path(folder, 'clip.mov')
         subprocess.run(['ffmpeg', '-v', 'error', '-f', 'lavfi', '-i', 'testsrc=size=640x360:rate=30:duration=1',
-                        '-f', 'lavfi', '-i', 'sine=duration=1', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', *options,
+                        '-f', 'lavfi', '-i', 'sine=duration=1', *tag, '-c:v', 'libx264', '-pix_fmt', 'yuv420p',
                         '-c:a', 'aac', path], check=True)
         return path.read_bytes()
 
@@ -302,8 +304,7 @@ def test_a_video_is_kept_with_a_web_copy_that_starts_playing_at_once_and_a_poste
 
 
 def test_hdr_phone_videos_get_a_web_copy_in_standard_colors(video_batch):
-    video_batch['objects']['uploads/event/up/clip.mov'] = clip(
-        '-color_primaries', 'bt2020', '-color_trc', 'arib-std-b67', '-colorspace', 'bt2020nc')
+    video_batch['objects']['uploads/event/up/clip.mov'] = clip('color_primaries=bt2020:color_trc=arib-std-b67:colorspace=bt2020nc')
 
     photo_batches.process_batch('b1')
     assert web_copy_colors(video_batch['objects']['event/screen/tag-clip.mov']) == 'h264,bt709'
