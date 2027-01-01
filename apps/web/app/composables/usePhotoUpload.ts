@@ -9,7 +9,7 @@ import { useConvexClient } from "convex-vue";
  * An upload this tab is sending. Once Convex knows it (`uploadId`), its progress there takes over. `partly` is how much
  * of the photos still on their way has arrived, in photos, so a large video moves the progress bar while it uploads.
  */
-export type Sending = { key: string; name: string; uploadId?: Id<"uploads">; photos: number; sent: number; partly: number; tooLarge: number; error?: string };
+export type Sending = { key: string; name: string; size: number; uploadId?: Id<"uploads">; photos: number; sent: number; partly: number; tooLarge: number; error?: string };
 
 // Photos uploaded to R2 at once
 const PARALLEL = 4;
@@ -39,7 +39,7 @@ export function usePhotoUpload(
   });
 
   async function upload(files: File[]) {
-    const reading = reactive<Sending>({ key: crypto.randomUUID(), name: files.length === 1 ? files[0]!.name : `${files.length} files`, photos: 0, sent: 0, partly: 0, tooLarge: 0 });
+    const reading = reactive<Sending>({ key: crypto.randomUUID(), name: files.length === 1 ? files[0]!.name : `${files.length} files`, size: 0, photos: 0, sent: 0, partly: 0, tooLarge: 0 });
     sending.value = [...sending.value.filter((entry) => !entry.error), reading];
     let sources = await readSources(files).catch(() => undefined);
     sending.value = sending.value.filter((entry) => entry !== reading);
@@ -48,12 +48,14 @@ export function usePhotoUpload(
       sending.value = [...sending.value, reading];
       return;
     }
-    // A ZIP added again while this tab is still sending it would only send the same photos twice.
-    const busy = (source: Source) => sending.value.some((entry) => !entry.error && entry.name === source.name && entry.photos === source.photos.length);
+    // A ZIP added again while this tab is still sending it would only send the same photos twice. Photos picked
+    // together are named only by their count, so the size tells the next batch of as many photos apart from this one.
+    const busy = (source: Source) => sending.value.some((entry) => !entry.error && entry.name === source.name
+      && entry.size === source.size && entry.photos === source.photos.length);
     await Promise.all(sources.filter(busy).map((source) => source.close()));
     sources = sources.filter((source) => !busy(source));
     const entries = sources.map((source) => reactive<Sending>({
-      key: crypto.randomUUID(), name: source.name, photos: source.photos.length, sent: 0, partly: 0, tooLarge: source.tooLarge,
+      key: crypto.randomUUID(), name: source.name, size: source.size, photos: source.photos.length, sent: 0, partly: 0, tooLarge: source.tooLarge,
       error: source.photos.length ? undefined : source.tooLarge === 1 ? "This file is too large: photos can be up to 50 MB and videos up to 500 MB."
         : `All ${source.tooLarge.toLocaleString("en-US")} files are too large: photos can be up to 50 MB and videos up to 500 MB.`,
     }));
