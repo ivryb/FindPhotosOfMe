@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { api } from "@FindPhotosOfMe/backend/convex/_generated/api";
 import { coveredBy } from "@FindPhotosOfMe/backend/convex/pricing";
-import { useDropZone } from "@vueuse/core";
+import { isIOS, useDropZone } from "@vueuse/core";
 import { useConvexQuery } from "convex-vue";
 import { Upload } from "@lucide/vue";
 import { Button } from "@/components/ui/button";
@@ -75,7 +75,10 @@ function dismiss(key: string) {
         </div>
         <button v-else type="button" :class="['drop', { over }]" @click="picker?.click()">
           <Upload />
-          <span><b>Add photos and videos</b><small>Drop photos, videos or ZIP files here, or choose them. JPEG or PNG photos up to 50 MB, videos up to 500 MB, charged as a photo for every 5 MB. Keep this tab open while they upload. {{ gallery.crowdsource ? "All valid photos are kept, including photos without faces." : "Photos without faces are left out and not charged; videos are always kept." }}</small></span>
+          <span><b>Add photos and videos</b><small>Drop photos, videos or ZIP files here, or choose them. JPEG, PNG or HEIC photos up to 50&nbsp;MB, videos up to 500&nbsp;MB, charged as a photo for every 5&nbsp;MB. Keep this tab open while they upload. {{ gallery.crowdsource ? "All valid photos are kept, including photos without faces." : "Photos without faces are left out and not charged; videos are always kept." }}</small>
+            <!-- iOS downloads iCloud photos before handing them to the page, so a large pick looks stuck before anything uploads.
+                 The server can't tell an iPad from a Mac, so this renders in the browser only. -->
+            <ClientOnly><small v-if="isIOS" class="ios">Choosing from iCloud Photos? About 15–&#8288;20 at a time is fastest, because your device downloads them before the upload starts. Then tap “Add photos and videos” again for the next batch.</small></ClientOnly></span>
         </button>
         <input ref="picker" type="file" :accept="UPLOAD_TYPES" multiple hidden @change="add(($event.target as HTMLInputElement).files)">
       </div>
@@ -107,5 +110,6 @@ function dismiss(key: string) {
 .drop svg { flex: none; width: 28px; height: 28px; }
 .drop b { display: block; font-size: 1.1rem; font-weight: 800; font-stretch: 110%; }
 .drop small { display: block; max-width: 60ch; color: var(--muted-foreground); font-size: .88rem; }
+.drop .ios { margin-top: 6px; }
 .note { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; padding: 18px 20px; background: var(--accent); border: 2px solid var(--brand); border-radius: 10px; }
 </style>

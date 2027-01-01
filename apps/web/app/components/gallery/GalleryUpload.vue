@@ -2,6 +2,8 @@
 import { Upload, ChevronDown, CircleAlert, CircleCheck, CircleDashed, CirclePlus, LoaderCircle } from "@lucide/vue";
 import { api } from "@FindPhotosOfMe/backend/convex/_generated/api";
 import type { Doc, Id } from "@FindPhotosOfMe/backend/convex/_generated/dataModel";
+import { CONTRIBUTOR_KEY } from "@FindPhotosOfMe/backend/convex/photoKeys";
+import { isIOS } from "@vueuse/core";
 import { useConvexClient } from "convex-vue";
 import { Button } from "@/components/ui/button";
 import { Drawer, DrawerClose, DrawerContent, DrawerDescription, DrawerTitle, DrawerTrigger } from "@/components/ui/drawer";
@@ -26,7 +28,7 @@ onMounted(() => {
   const storageKey = `gallery-contributor:${props.galleryId}`;
   // Storage may be disabled in private browsers; uploads still work for this visit.
   try { contributorKey.value = localStorage.getItem(storageKey) ?? ""; } catch {}
-  if (!/^[a-f0-9]{32}$/.test(contributorKey.value)) contributorKey.value = crypto.randomUUID().replaceAll("-", "");
+  if (!CONTRIBUTOR_KEY.test(contributorKey.value)) contributorKey.value = crypto.randomUUID().replaceAll("-", "");
   try { localStorage.setItem(storageKey, contributorKey.value); } catch {}
   unsubscribe = convex.onUpdate(api.uploads.list, { collectionId: props.galleryId, access: access.value },
     (value) => { uploads.value = value; failure.value = ""; },
@@ -106,10 +108,12 @@ function uploadRow(item: Doc<"uploads">): Row {
           <Upload aria-hidden="true" />Add more
         </Button>
         <button v-else class="drop" type="button" :disabled="!ready" @click="picker?.click()">
-          <Upload aria-hidden="true" /><b>Choose photos, videos or ZIPs</b><span>Or drop them here. JPEG or PNG photos up to 50 MB, videos up to 500 MB.</span>
+          <Upload aria-hidden="true" /><b>Choose photos, videos or ZIPs</b><span>Or drop them here. JPEG, PNG or HEIC photos up to 50&nbsp;MB, videos up to 500&nbsp;MB.</span>
         </button>
         <input ref="picker" type="file" :accept="UPLOAD_TYPES" multiple hidden @change="add(($event.target as HTMLInputElement).files)">
         <p v-if="uploading || !rows.length" class="hint">Keep this tab open while your files upload. You can close this sheet and keep browsing.</p>
+        <!-- iOS downloads iCloud photos before handing them to the page, so a large pick looks stuck before anything uploads. -->
+        <p v-if="isIOS" class="hint">Choosing from iCloud Photos? About 15–&#8288;20 at a time is fastest, because your device downloads them before the upload starts. Then tap “Add more” for the next batch.</p>
       </section>
     </DrawerContent>
   </Drawer>
@@ -136,6 +140,7 @@ function uploadRow(item: Doc<"uploads">): Row {
 .drop span { font-size: .92rem; color: var(--muted-foreground); }
 .add { width: 100%; margin-top: 20px; }
 .hint { margin-top: 16px; color: #4f4826; font-size: .9rem; }
+.hint + .hint { margin-top: 8px; }
 .failure { margin-top: 16px; color: #8a2218; }
 /* Each upload's icon stands beside both of its lines, so the name and status share one edge. */
 .progress { margin-top: 22px; border-bottom: 1px solid rgb(21 21 21 / .2); }
