@@ -44,7 +44,7 @@ export function usePhotoUpload(
     let sources = await readSources(files).catch(() => undefined);
     sending.value = sending.value.filter((entry) => entry !== reading);
     if (!sources?.length) {
-      reading.error = sources ? "There are no photos or videos here. Photos can be JPEG or PNG, and videos MP4, MOV or WebM." : "This ZIP couldn't be opened. Check that it isn't damaged or password-protected.";
+      reading.error = sources ? "There are no photos or videos here. Photos can be JPEG, PNG or HEIC, and videos MP4, MOV or WebM." : "This ZIP couldn't be opened. Check that it isn't damaged or password-protected.";
       sending.value = [...sending.value, reading];
       return;
     }

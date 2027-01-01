@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { BlobReader, BlobWriter, TextReader, ZipWriter, configure } from "@zip.js/zip.js";
+import { PHOTO_NAME, mediaType } from "@FindPhotosOfMe/backend/convex/photoKeys";
 import { readSources } from "../app/utils/photoSources";
 
 configure({ useWebWorkers: false });
@@ -62,4 +63,14 @@ test("photos go before videos, so a camera roll's videos don't split its photos 
   expect(loose!.photos.map((photo) => photo.name)).toEqual(["IMG_1.jpg", "IMG_3.jpg", "IMG_5.jpg", "IMG_2.mov", "IMG_4.mp4"]);
   const [zipped] = await readSources([await zip("roll.zip", Object.fromEntries(roll.map((name) => [name, name])))]);
   expect(zipped!.photos.map((photo) => photo.name)).toEqual(["IMG_1.jpg", "IMG_3.jpg", "IMG_5.jpg", "IMG_2.mov", "IMG_4.mp4"]);
+});
+
+test("iPhone HEIC and HEIF photos are taken as they are, loose or in a ZIP, and sent as what they are", async () => {
+  const sources = await readSources([
+    await zip("iphone.zip", { "IMG_0001.HEIC": "a", "IMG_0002.heif": "b" }),
+    new File(["c"], "IMG_0003.HEIC"),
+  ]);
+  expect(sources.map((source) => source.photos.map((photo) => photo.name))).toEqual([["IMG_0001.heic", "IMG_0002.heif"], ["IMG_0003.heic"]]);
+  expect(sources[0]!.photos.map((photo) => mediaType(photo.name))).toEqual(["image/heic", "image/heif"]);
+  expect(sources.flatMap((source) => source.photos).every((photo) => PHOTO_NAME.test(photo.name))).toBe(true);
 });

@@ -14,7 +14,7 @@ export const MAX_VIDEO_BYTES = 500 * 1024 ** 2;
  */
 export const STAGING_URL_LIFETIME_MS = 60 * 60 * 1000;
 /** A photo's or video's name inside its upload: what the browser makes of its file name. */
-export const PHOTO_NAME = /^[A-Za-z0-9._-]{1,200}\.(jpe?g|png|mp4|mov|m4v|webm)$/i;
+export const PHOTO_NAME = /^[A-Za-z0-9._-]{1,200}\.(jpe?g|png|heic|heif|mp4|mov|m4v|webm)$/i;
 
 /** Whether a file is a video, by its name. Gallery keys of videos and their copies keep the video's name. */
 export const isVideo = (name: string) => /\.(mp4|mov|m4v|webm)$/i.test(name);
@@ -22,7 +22,7 @@ export const isVideo = (name: string) => /\.(mp4|mov|m4v|webm)$/i.test(name);
 /** The largest file an upload takes under this name. */
 export const maxBytes = (name: string) => (isVideo(name) ? MAX_VIDEO_BYTES : MAX_PHOTO_BYTES);
 
-const TYPES: Record<string, string> = { png: "image/png", mp4: "video/mp4", m4v: "video/mp4", mov: "video/quicktime", webm: "video/webm" };
+const TYPES: Record<string, string> = { png: "image/png", heic: "image/heic", heif: "image/heif", mp4: "video/mp4", m4v: "video/mp4", mov: "video/quicktime", webm: "video/webm" };
 /** The content type a photo or video is uploaded with; its upload link is signed for it. */
 export const mediaType = (name: string) => TYPES[name.slice(name.lastIndexOf(".") + 1).toLowerCase()] ?? "image/jpeg";
 
@@ -47,7 +47,7 @@ export const stagingKey = (collectionId: string, sourceId: string, name: string)
 export const photoKey = (collectionId: string, uploadId: string, name: string) => `${collectionId}/${uploadId.slice(-8)}-${name}`;
 
 /** An original photo or video directly inside a gallery, excluding indexes and other stored files. */
-export const isGalleryPhoto = (key: string) => /^[^/]+\/[^/]+\.(jpe?g|png|bmp|mp4|mov|m4v|webm)$/i.test(key);
+export const isGalleryPhoto = (key: string) => /^[^/]+\/[^/]+\.(jpe?g|png|heic|heif|bmp|mp4|mov|m4v|webm)$/i.test(key);
 
 /**
  * Where a gallery photo's smaller versions are stored, beside it: thumbs/ for grids, screen/ for full-screen views.

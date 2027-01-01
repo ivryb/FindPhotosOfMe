@@ -16,7 +16,7 @@ router = APIRouter(dependencies=[Depends(require_service_token)])
 class NoFaceError(ValueError):
     """The selfie has no face to search for; reported to Convex as its own reason."""
 MAX_PHOTO_BYTES = 10 * 1024**2
-PHOTO_TYPES = {"image/jpeg", "image/png", "image/webp"}
+PHOTO_TYPES = {"image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"}
 
 
 def process_search(search_request_id: str, reference_data: bytes) -> dict:
@@ -62,7 +62,7 @@ def process_search(search_request_id: str, reference_data: bytes) -> dict:
 async def search_photos(request: Request, search_request_id: str = Form(...),
                         reference_photo: UploadFile = File(...)):
     if reference_photo.content_type not in PHOTO_TYPES:
-        raise HTTPException(status_code=400, detail="A JPEG, PNG, or WebP photo is required")
+        raise HTTPException(status_code=400, detail="A JPEG, PNG, WebP or HEIC photo is required")
     data = await reference_photo.read(MAX_PHOTO_BYTES + 1)
     if not data or len(data) > MAX_PHOTO_BYTES:
         raise HTTPException(status_code=413, detail="Photo must be nonempty and 10 MB or smaller")

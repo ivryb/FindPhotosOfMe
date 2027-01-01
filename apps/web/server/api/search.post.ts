@@ -4,7 +4,8 @@ import { api } from "@FindPhotosOfMe/backend/convex/_generated/api";
 import type { Id } from "@FindPhotosOfMe/backend/convex/_generated/dataModel";
 
 const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
-const PHOTO_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
+// HEIC is for the iPhone app, which sends photos as they are; Safari turns HEIC selfies into JPEG for the web page.
+const PHOTO_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"]);
 
 export default defineEventHandler(async (event) => {
   const convex = new ConvexHttpClient(useRuntimeConfig(event).public.convexUrl);
@@ -19,7 +20,7 @@ export default defineEventHandler(async (event) => {
   const shareToken = parts?.find((part) => part.name === "share_token")?.data.toString();
   const photo = parts?.find((part) => part.name === "reference_photo");
   if (!collectionId || !photo?.data || !photo.type || !PHOTO_TYPES.has(photo.type)) {
-    throw createError({ statusCode: 400, statusMessage: "A JPEG, PNG, or WebP photo is required" });
+    throw createError({ statusCode: 400, statusMessage: "A JPEG, PNG, WebP or HEIC photo is required" });
   }
   if (photo.data.length > MAX_PHOTO_BYTES) {
     throw createError({ statusCode: 413, statusMessage: "Photo must be 10 MB or smaller" });

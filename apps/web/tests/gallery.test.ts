@@ -193,6 +193,53 @@ test("selfie searches forward the gallery link credential", async () => {
   expect((await search(galleryToken)).status).toBe(200);
 });
 
+test("the app's JSON API opens gallery links, starts and lists uploads, and reads searches with the web's access checks", async () => {
+  const { galleryToken } = await import("./backend");
+  const owner = { authorization: `Bearer ${ownerJwt}` };
+  const get = (path: string, headers: Record<string, string> = {}) => fetch(`${app.origin}/api/${path}`, { headers });
+
+  const gallery = await get(`galleries/public?shareToken=${galleryToken}`);
+  expect(gallery.status).toBe(200);
+  expect(gallery.headers.get("cache-control")).toContain("no-store");
+  expect(await gallery.json()).toMatchObject({ _id: "secret-collection", crowdsource: true });
+  expect((await get("galleries/public?shareToken=wrong")).status).toBe(404);
+  expect(await (await get("galleries/public?subdomain=itarena")).json()).toMatchObject({ _id: "test-collection" });
+  expect((await get("galleries/public")).status).toBe(400);
+
+  const access = { shareToken: galleryToken, contributorKey: "d".repeat(32) };
+  const upload = { collectionId: "secret-collection", name: "IMG_0001.heic", size: 5, photos: 1 };
+  const start = (body: object, headers: Record<string, string> = {}) => fetch(`${app.origin}/api/uploads/start`, {
+    method: "POST", headers: { "content-type": "application/json", ...headers }, body: JSON.stringify(body),
+  });
+  expect((await start(upload)).status).toBe(401);
+  expect((await start({ ...upload, access: { ...access, shareToken: "wrong" } })).status).toBe(409);
+  expect((await start({ ...upload, size: "5", access })).status).toBe(400);
+  const started = await start({ ...upload, access });
+  expect(started.status).toBe(200);
+  expect(started.headers.get("cache-control")).toContain("no-store");
+  const { uploadId, sent } = await started.json() as { uploadId: string; sent: number };
+  expect(sent).toBe(0);
+  expect((await start({ ...upload, collectionId: "test-collection" }, owner)).status).toBe(200);
+
+  const uploads = async (query: string, headers: Record<string, string> = {}) => {
+    const response = await get(`uploads?collectionId=secret-collection&${query}`, headers);
+    return { status: response.status, ids: response.ok ? (await response.json() as { _id: string }[]).map((item) => item._id) : [] };
+  };
+  expect(await uploads(`shareToken=${galleryToken}&contributorKey=${access.contributorKey}`)).toEqual({ status: 200, ids: [uploadId] });
+  expect((await uploads(`shareToken=${galleryToken}&contributorKey=${"e".repeat(32)}`)).ids).toEqual([]);
+  expect((await uploads(`shareToken=wrong&contributorKey=${access.contributorKey}`)).status).toBe(403);
+  expect((await uploads("")).status).toBe(401);
+  expect((await uploads("", owner)).ids).toContain(uploadId);
+
+  const search = await get("search/fixture-search");
+  expect(search.status).toBe(200);
+  expect(search.headers.get("cache-control")).toContain("no-store");
+  expect(await search.json()).toMatchObject({ status: "complete", imagesFound: expect.arrayContaining(["test-collection/photo-007.jpg"]) });
+  expect((await get("search/private-search")).status).toBe(404);
+  expect((await get("search/private-search", { authorization: "Bearer null" })).status).toBe(404);
+  expect((await get("search/private-search", owner)).status).toBe(200);
+});
+
 test("anonymous upload completion checks the contributor and exact stored sizes before charging", async () => {
   const { galleryToken } = await import("./backend");
   const access = { shareToken: galleryToken, contributorKey: "a".repeat(32) };

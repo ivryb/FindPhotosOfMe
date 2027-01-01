@@ -44,6 +44,10 @@ def test_http_requires_token_and_submits_without_waiting(monkeypatch):
     assert calls[-1] == ('search', b'image')
     assert client.post('/api/search-photos', headers=headers, data={'search_request_id': 'search'},
                        files={'reference_photo': ('x.jpg', b'x' * (10 * 1024**2 + 1), 'image/jpeg')}).status_code == 413
+    for name, content_type, status in [('selfie.heic', 'image/heic', 200), ('selfie.heif', 'image/heif', 200),
+                                       ('selfie.gif', 'image/gif', 400)]:
+        assert client.post('/api/search-photos', headers=headers, data={'search_request_id': 'search'},
+                           files={'reference_photo': (name, b'image', content_type)}).status_code == status
 
 
 def test_the_web_endpoint_loads_without_numpy_or_the_face_model():
@@ -312,3 +316,21 @@ def test_an_unreadable_video_is_skipped_and_refunded(video_batch):
     assert photo_batches.process_batch('b1') == {'ok': True, 'saved': 0}
     assert video_batch['completed'] == [('b1', [], 0)]
     assert [key for key in objects if 'clip' in key] == []
+
+
+def test_iphone_heic_originals_are_kept_untouched_beside_webp_copies(backend, monkeypatch):
+    pytest.importorskip('pillow_heif')
+    from services.renditions import make_renditions
+    from tests.test_renditions import heic
+
+    photo = heic(1200, 900, orientation=6)
+    backend['batch']['keepAllPhotos'] = True
+    backend['batch']['photos'] = [{'name': 'IMG_0001.HEIC', 'source': 'uploads/event/up/IMG_0001.HEIC', 'key': 'event/tag-IMG_0001.HEIC'}]
+    objects = backend['objects']
+    objects['uploads/event/up/IMG_0001.HEIC'] = photo
+    monkeypatch.setattr(photo_batches, 'make_renditions', make_renditions)
+
+    assert photo_batches.process_batch('b1') == {'ok': True, 'saved': 1}
+    assert objects['event/tag-IMG_0001.HEIC'] == photo
+    thumbnail, screen = objects['event/thumbs/tag-IMG_0001.HEIC'], objects['event/screen/tag-IMG_0001.HEIC']
+    assert thumbnail[8:12] == screen[8:12] == b'WEBP'
